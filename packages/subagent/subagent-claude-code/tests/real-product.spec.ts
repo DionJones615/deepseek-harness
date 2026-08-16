@@ -231,10 +231,13 @@ describe('real Claude Agent SDK 0.3.220 and its distributed Claude Code 2.1.220 
     expect(version.stdout.trim()).toBe('2.1.220 (Claude Code)')
 
     const run = await startRequest(harness, task)
-    await expect(run.result).resolves.toEqual({
+    await expect(run.result).resolves.toMatchObject({
       output: [{ type: 'text', text: sentinel }],
       stopReason: 'completed',
     })
+    const settledResult = await run.result
+    expect(typeof settledResult.continuationId).toBe('string')
+    expect(settledResult.continuationId).not.toBe('')
     await run.dispose()
 
     const initMessage = observedSdkMessages.find(
