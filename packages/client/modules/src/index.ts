@@ -202,15 +202,33 @@ export class ClientModuleRegistry extends Service {
    */
   constructor(ctx: Context) {
     super(ctx, 'clientModules')
-    // Resolution anchor: the config tree's baseUrl (the cordis.yml directory,
-    // whose package declares every composed plugin as a dependency). The
-    // modules package's own URL would miss sibling packages under pnpm's
-    // isolated node_modules.
+    // The running installation owns in-box packages: resolve them from this
+    // modules package's own anchor first, matching the bundle contract that an
+    // in-box package always comes from the same installation as the running dsh,
+    // never from a profile-local copy. The profile anchor resolves only what the
+    // installation misses — out-of-tree plugins declared in the profile's own
+    // node_modules. Resolving profile-first would let a flat fallback
+    // ($DSH_HOME/profiles/node_modules) healed by a foreign installation shadow
+    // the running app's payload with stale bundles; the packaged desktop app
+    // never re-heals that fallback, so its stale junctions are the normal state.
     if (ctx.baseUrl === undefined) {
-      throw new Error('client-modules: ctx.baseUrl is unset — the node half needs the config-tree anchor to resolve plugin packages')
+      throw new Error('client-modules: ctx.baseUrl is unset — the node half needs the config-tree anchor to resolve out-of-tree plugins')
     }
-    const require = createRequire(ctx.baseUrl)
-    this.resolvePkgJson = spec => require.resolve(`${spec}/package.json`)
+    const installationRequire = createRequire(import.meta.url)
+    const profileRequire = createRequire(ctx.baseUrl)
+    this.resolvePkgJson = (spec) => {
+      const packageJson = `${spec}/package.json`
+      try {
+        return installationRequire.resolve(packageJson)
+      } catch (installationError) {
+        try {
+          return profileRequire.resolve(packageJson)
+        } catch {
+          // Neither anchor resolves the package; preserve the installation-facing diagnostic.
+          throw installationError
+        }
+      }
+    }
 
     // Subscribe before seeding so a fiber arriving mid-activation lands in the
     // same dirty set (Set idempotence makes the overlap harmless). An entry-less
