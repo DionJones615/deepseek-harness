@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-tool-image-generation",
   "description": "generate_image tool: routes image generation through the configured image-understanding model and saves the result into the session workspace",
-  "version": "0.1.0-rc.5",
+  "version": "0.1.0-rc.6",
   "publishConfig": {
     "access": "public"
   },

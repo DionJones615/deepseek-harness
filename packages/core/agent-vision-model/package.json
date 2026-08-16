@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-agent-vision-model",
   "description": "Default image-understanding model selection used when the routed model cannot take images",
-  "version": "0.1.0-rc.5",
+  "version": "0.1.0-rc.6",
   "publishConfig": {
     "access": "public"
   },
